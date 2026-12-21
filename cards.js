@@ -19,7 +19,8 @@
     record:    { icon: "id", tone: "muted" },
     progress:  { icon: "target", tone: "good" },
     alert:     { icon: "alert-triangle", tone: "warn" },
-    timeline:  { icon: "timeline", tone: "info" }
+    timeline:  { icon: "timeline", tone: "info" },
+    chart:     { icon: "chart-line", tone: "info" }
   };
 
   function el(tag, style, text) {
@@ -167,6 +168,77 @@
     }
   }
 
+  var SERIES = ["#378ADD", "#1D9E75", "#D85A30", "#7F77DD", "#BA7517"];
+  function fmt(n) {
+    var a = Math.abs(n);
+    if (a >= 1e6) return Math.round(n / 1e5) / 10 + "M";
+    if (a >= 1e3) return Math.round(n / 100) / 10 + "k";
+    return String(Math.round(n * 100) / 100);
+  }
+  function chart(card, c) {
+    var s = section(card); heading(s, c.title);
+    var NS = "http://www.w3.org/2000/svg", W = 340, H = 190, L = 36, R = 8, T = 10, B = 28;
+    var labels = c.labels || [], series = c.series || [];
+    var all = [];
+    series.forEach(function (sr) { all = all.concat(sr.values); });
+    var max = c.max != null ? c.max : Math.max.apply(null, all.concat([0]));
+    var min = c.min != null ? c.min : Math.min.apply(null, all.concat([0]));
+    if (max === min) max = min + 1;
+    var pw = W - L - R, ph = H - T - B;
+    function y(v) { return T + ph - ((v - min) / (max - min)) * ph; }
+    function n(tag, attrs, txt) {
+      var e = document.createElementNS(NS, tag);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      if (txt != null) e.textContent = String(txt);
+      return e;
+    }
+    var svg = n("svg", { viewBox: "0 0 " + W + " " + H, width: "100%", role: "img",
+      "aria-label": (c.title || "Chart") + ": " + series.map(function (sr) {
+        return sr.name + " " + sr.values.map(function (v, i) { return (labels[i] || i) + " " + fmt(v); }).join(", ");
+      }).join("; ") });
+    for (var i = 0; i <= 4; i++) {
+      var v = min + ((max - min) * i) / 4, yy = y(v);
+      svg.appendChild(n("line", { x1: L, x2: W - R, y1: yy, y2: yy, stroke: "currentColor", "stroke-opacity": "0.12", "stroke-width": "0.5" }));
+      svg.appendChild(n("text", { x: L - 6, y: yy + 4, "text-anchor": "end", "font-size": "11", fill: "currentColor", "fill-opacity": "0.6" }, fmt(v)));
+    }
+    var step = pw / Math.max(labels.length, 1);
+    labels.forEach(function (lb, i) {
+      svg.appendChild(n("text", { x: L + step * i + step / 2, y: H - 8, "text-anchor": "middle", "font-size": "11", fill: "currentColor", "fill-opacity": "0.6" }, lb));
+    });
+    if (c.type === "line") {
+      series.forEach(function (sr, si) {
+        var col = SERIES[si % SERIES.length];
+        var pts = sr.values.map(function (v, i) { return (L + step * i + step / 2) + "," + y(v); }).join(" ");
+        svg.appendChild(n("polyline", { points: pts, fill: "none", stroke: col, "stroke-width": "2", "stroke-linejoin": "round" }));
+        sr.values.forEach(function (v, i) {
+          svg.appendChild(n("circle", { cx: L + step * i + step / 2, cy: y(v), r: "3", fill: col }));
+        });
+      });
+    } else {
+      var gw = step * 0.7, bw = gw / Math.max(series.length, 1), base = y(Math.max(min, 0));
+      series.forEach(function (sr, si) {
+        sr.values.forEach(function (v, i) {
+          var x = L + step * i + (step - gw) / 2 + bw * si, yy = y(v);
+          svg.appendChild(n("rect", { x: x + 1, y: Math.min(yy, base), width: Math.max(bw - 2, 1), height: Math.abs(base - yy), rx: "2", fill: SERIES[si % SERIES.length] }));
+          if (c.values !== false && series.length === 1)
+            svg.appendChild(n("text", { x: x + bw / 2, y: Math.min(yy, base) - 3, "text-anchor": "middle", "font-size": "11", fill: "currentColor" }, fmt(v)));
+        });
+      });
+    }
+    svg.style.color = "var(--text-primary)";
+    s.appendChild(svg);
+    if (series.length > 1) {
+      var lg = el("div", "display:flex;flex-wrap:wrap;gap:12px;margin-top:4px;font-size:12px;color:var(--text-secondary)");
+      series.forEach(function (sr, si) {
+        var it = el("span", "display:inline-flex;align-items:center;gap:6px");
+        it.appendChild(el("span", "width:10px;height:10px;border-radius:2px;background:" + SERIES[si % SERIES.length]));
+        it.appendChild(document.createTextNode(sr.name));
+        lg.appendChild(it);
+      });
+      s.appendChild(lg);
+    }
+  }
+
   function text(card, t) {
     card.appendChild(el("p", "margin:12px 0 0;font-size:14px;line-height:1.6;color:var(--text-secondary)", t));
   }
@@ -209,11 +281,12 @@
     if (d.bars) bars(card, d.bars, d.barsTitle);
     if (d.list) list(card, d.list, d.listTitle);
     if (d.timeline) timeline(card, d.timeline, d.timelineTitle);
+    if (d.chart) chart(card, d.chart);
     if (d.actions) actions(card, d.actions);
 
     host.appendChild(wrap);
     return wrap;
   }
 
-  g.Cards = { render: render, presets: Object.keys(PRESET), version: "1.0.0" };
+  g.Cards = { render: render, presets: Object.keys(PRESET), version: "1.1.0" };
 })(window);

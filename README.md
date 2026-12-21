@@ -16,7 +16,7 @@ are cached by jsDelivr for up to 12 hours. After changing `cards.js`, point the 
 
 ## Presets
 
-`pr`, `status`, `metrics`, `checklist`, `compare`, `record`, `progress`, `alert`, `timeline`.
+`pr`, `status`, `metrics`, `checklist`, `compare`, `record`, `progress`, `alert`, `timeline`, `chart`.
 A preset only sets the default icon and color. Every card accepts the same fields.
 
 ## Fields
@@ -33,6 +33,7 @@ A preset only sets the default icon and color. Every card accepts the same field
 | `list` | `["item", ...]` + `listTitle?` |
 | `timeline` | `[{title, when?, note?, done?, tone?}]` + `timelineTitle?` |
 | `options` | `[{name, icon?, note?, pros?, cons?, recommended?: true or "label"}]` |
+| `chart` | `{type: "bar" or "line", labels: [...], series: [{name, values: [...]}], title?, min?, max?, values?: false}` (up to 5 series) |
 | `actions` | `[{label, prompt}]` (sends a chat message) or `[{label, url}]` |
 | `summary` | screen-reader summary (defaults to `title`) |
 
