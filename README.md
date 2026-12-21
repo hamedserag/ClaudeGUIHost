@@ -7,11 +7,12 @@ instead of a full HTML card, which cuts a card from about 1,500–2,000 output t
 
 ```html
 <div id="c"></div>
-<script src="https://cdn.jsdelivr.net/gh/hamedserag/ClaudeGUIHost@v1.0.0/cards.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/hamedserag/ClaudeGUIHost@COMMIT/cards.js"></script>
 <script>Cards.render("pr", { title: "Fix login", subtitle: "repo · #12", badge: "Merged" }, "c")</script>
 ```
 
-Pin a version tag (`@v1.0.0`). jsDelivr caches branch URLs for up to 12 hours.
+Replace `COMMIT` with a commit hash, for example `@8bf3421`. A hash never changes, while branch URLs
+are cached by jsDelivr for up to 12 hours. After changing `cards.js`, point the skill at the new hash.
 
 ## Presets
 
